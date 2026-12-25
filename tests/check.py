@@ -14,9 +14,11 @@ TOPICS = "c4 prop hedge rule1 rule2 unknown cont2 cont3 c5 truth fval gmp gmt gm
 
 def generate(t):
     js = f"const L=[];for(let s=1;s<={N};s++){{const e=FuzzyGen.make('{t}',s),R=FuzzyGen.render;L.push(JSON.stringify({{seed:s,imp:e.imp,q:R(e.q),steps:e.steps.map(R),final:R(e.final),data:e.data}}))}}document.getElementById('o').textContent=L.join('\\n')"
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+    d = tempfile.mkdtemp()
+    try:
         p = pathlib.Path(d) / "r.html"; p.write_text(f'<meta charset=utf-8><pre id="o"></pre><script src="{ENGINE.resolve().as_uri()}"></script><script>{js}</script>', encoding="utf8")
         dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--user-data-dir=" + d + "/u", "--dump-dom", p.as_uri()], capture_output=True, timeout=90).stdout.decode("utf8")
+    finally: shutil.rmtree(d, ignore_errors=True)
     rows = [json.loads(x) for x in html.unescape(dom[dom.index('<pre id="o">') + 12:dom.index("</pre>")]).splitlines()]
     assert len(rows) == N, (t, len(rows)); return t, rows
 

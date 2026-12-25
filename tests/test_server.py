@@ -1,7 +1,7 @@
 """Tests of the server: who may read what, forged sign-ins, form validation, analytics. Run: python -m unittest discover tests"""
-import json, os, pathlib, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
-ROOT = pathlib.Path(__file__).resolve().parent.parent; TMP = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-os.environ["MUTUTOR_DATA"] = TMP.name; sys.path[:0] = [str(ROOT), str(ROOT / "server")]
+import atexit, json, os, pathlib, shutil, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+ROOT = pathlib.Path(__file__).resolve().parent.parent; TMP = tempfile.mkdtemp(); atexit.register(shutil.rmtree, TMP, ignore_errors=True)
+os.environ["MUTUTOR_DATA"] = TMP; sys.path[:0] = [str(ROOT), str(ROOT / "server")]
 import demo; demo.make()
 import la_core, server
 from http.server import ThreadingHTTPServer
