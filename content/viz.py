@@ -50,7 +50,8 @@ def bars(sets, labels, title="", best=None, cut=None):
             hi = best is not None and i == best
             s.append(f'<rect x="{x0 + j * bw + 1:.1f}" y="{y(v):.1f}" width="{bw - 2:.1f}" height="{max(ph * v, 0.5):.1f}" rx="3" fill="{c}" opacity="{1 if (best is None or hi) else .45}"/>'
                      + (f'<text x="{x0 + j * bw + bw / 2:.1f}" y="{y(v) - 4:.1f}" font-size="9.5" fill="{INK}" text-anchor="middle" font-weight="{700 if hi else 500}">{_n(v)}</text>' if (k < 3 or j == k - 1) else ""))
-        s.append(f'<text x="{cx:.1f}" y="{H - B + 16}" font-size="12" fill="{INK}" text-anchor="middle" font-style="italic"{" font-weight=\"700\"" if best == i else ""}>{_sub(lab)}</text>')
+        bold = ' font-weight="700"' if best == i else ''
+        s.append(f'<text x="{cx:.1f}" y="{H - B + 16}" font-size="12" fill="{INK}" text-anchor="middle" font-style="italic"{bold}>{_sub(lab)}</text>')
         if best == i:
             s.append(f'<text x="{cx:.1f}" y="{H - B + 31}" font-size="10" fill="{PAL[0]}" text-anchor="middle" font-weight="700">best</text>')
     if cut is not None:
