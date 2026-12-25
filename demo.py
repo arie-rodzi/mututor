@@ -9,6 +9,7 @@ def make():
     rnd = random.Random(633); (DATA / "marks").mkdir(parents=True, exist_ok=True); (DATA / "feedback/analytics").mkdir(parents=True, exist_ok=True)
     (DATA / ".env").write_text(f"DEMO=1\nSECRET_KEY={secrets.token_hex(24)}\nMASTER_EMAILS=lecturer@example.edu\nSTUDENT_DOMAIN=student.example.edu\n", "utf8")
     rows, days = [], {}
+    for f in (DATA / "feedback/analytics").glob("*.jsonl"): f.unlink()  # demonstration events only: start afresh
     now = int(time.time())
     for i in range(1, 25):
         sid, able, busy = f"90000000{i:02}", rnd.gauss(.68, .12), rnd.uniform(.3, 1); items = []
@@ -19,7 +20,7 @@ def make():
         dev = f"{rnd.getrandbits(64):016x}"
         for d in range(28):
             if rnd.random() > busy * .5: continue
-            t = now - (28 - d) * 86400 + rnd.randint(0, 3600)
+            t = int(datetime.datetime.fromtimestamp(now - (28 - d) * 86400).replace(hour=min(23, max(7, int(rnd.gauss(17, 4)))), minute=rnd.randint(0, 59)).timestamp())
             ev = [dict(e="view", p="generator.html", r="", m=rnd.randint(0, 1)), dict(e="time", p="generator.html", d=rnd.randint(120, 1500))]
             if rnd.random() < .5: ev += [dict(e="view", p="quizzes.html", r="", m=0), dict(e="quiz", p="practice.html", k=f"ch{rnd.randint(1, 6)}", pct=int(100 * min(1, max(.1, rnd.gauss(able, .15)))), n=10)]
             for k, e in enumerate(ev): days.setdefault(datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d"), []).append({"t": t + k, "v": dev, "s": sid, **e})
