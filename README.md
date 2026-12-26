@@ -44,9 +44,31 @@ Implications: `zadeh dienes luk godel reich mmin mprod`.
 python -m unittest discover tests                 # server rules
 python tests/check.py 400                         # 400 exercises per topic; needs Chrome, Chromium or Edge
 python tests/planted_mistakes.py work             # plants 10 wrong formulas; all must be caught
+python tests/compare_external.py 400              # optional, see below
 ```
 
+`compare_external.py` compares the final answers with scikit-fuzzy, LTNtorch, pyfuzzylite and SymPy
+(`pip install scikit-fuzzy LTNtorch pyfuzzylite sympy "scipy<1.15" networkx packaging`). It covers 12 of the 16 topics and
+skips exercises that use an operator none of those packages provides (Sugeno complement, Dubois-Prade t-norm, "extremely" as a cube).
+
 The checker cannot judge the wording of the concept questions (`c4`, `c5`): a lecturer has to read those.
+
+## Add a topic
+
+A topic is one entry in `FuzzyGen.TOPICS`. `mk` receives a random-number kit and returns the question, the steps and the answer, or `null` to reject poor data and try again:
+
+```js
+FuzzyGen.TOPICS.cut = { ch: 1, t: "Alpha-cut", mk: k => {
+  const v = k.vals(4), a = k.int(2, 8) / 10, inside = v.map((x, i) => x >= a ? `x_${i + 1}` : "").filter(Boolean);
+  if (!inside.length || inside.length === 4) return null;
+  return { q: `Let $A=${v.map((x, i) => `${x}/x_${i + 1}`).join("+")}$. Find the crisp set of elements with membership at least $${a}$.`,
+           steps: v.map((x, i) => `$x_${i + 1}$ has membership $${x}$, which is ${x >= a ? "at least" : "below"} $${a}$.`),
+           final: `$${inside.join(",")}$`, data: { v, a } };
+} };
+```
+
+Then add the topic to `TOPICS` in `tests/check.py` with a check that recomputes the answer from `data` in a different way.
+Adding or changing templates changes which exercise a number gives, so quote the version together with the topic and number.
 
 ## Use it for a class
 
@@ -65,6 +87,8 @@ STUDENT_DOMAIN=student.your.university
 
 4. Put one file per student in `marks/<student id>.json` (see `demo.py` for the format). The student's e-mail must be `<student id>@<STUDENT_DOMAIN>`.
 5. Run `MUTUTOR_DATA=/path/to/data python server/server.py`.
+
+Nothing is deleted automatically. `marks/`, `feedback/` and the activity files stay in the data folder until the lecturer deletes them, so decide a retention period (for example, the end of the semester) and delete the files then.
 
 Never set `DEMO=1` on a public server. Marks and feedback are personal data: follow the rules of your university.
 Quizzes load KaTeX from cdnjs; the generator needs no network.

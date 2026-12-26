@@ -188,7 +188,18 @@
   const show = (n, top = true) => !n.a ? n.o : n.o === "¬" ? "¬" + show(n.a, false) : top ? show(n.a, false) + n.o + show(n.b, false) : `(${show(n)})`;
   const subs = (n, out = []) => { if (n.a) { subs(n.a, out); if (n.b) subs(n.b, out); if (!out.some(m => show(m) === show(n))) out.push(n); } return out; };
   const FORM = ["(p∧(p→q))→q", "(¬q∧(p→q))→¬p", "(p→q)↔(¬p∨q)", "(p→q)↔(q→p)", "(p∨q)→p", "(p∧q)→p", "p→(p∨q)", "(p∧¬p)∨q", "(p→q)∧(p∧¬q)", "¬(p∧q)↔(¬p∨¬q)", "¬(p∨q)↔(¬p∧¬q)", "(p→q)↔(¬q→¬p)", "(q∧(p→q))→p", "(¬p∧(p→q))→¬q", "(p∧q)∧¬(p∨q)", "((p→q)∧(q→r))→(p→r)", "(p→r)→((p→q)∧(q→r))", "(p∨q)∧¬p"];
-  const FZ = ["(p∧¬q)∨r", "¬(p∨q)∧r", "(p∧q)→r", "p→(q∨r)", "¬p∨(q∧r)", "(p∨¬r)∧q", "(¬p∧q)→r", "¬(p∧r)∨¬q", "(p∨q)→¬r", "(p→q)∧(q→r)"];
+  const FZ = ["(p∧¬q)∨r", "¬(p∨q)∧r", "(p∧q)→r", "p→(q∨r)", "¬p∨(q∧r)", "(p∨¬r)∧q", "(¬p∧q)→r", "¬(p∧r)∨¬q", "(p∨q)→¬r", "(p→q)∧(q→r)", "(¬p∨q)→r", "p∧(q→¬r)", "¬(p→q)∨r", "(p→¬q)∨r", "(p∨q)∧(¬q∨r)", "(p∧q)∨(¬p∧r)", "¬q→(p∧r)", "(p∨q)→(q∧r)", "¬(p∨¬q)∨r", "(¬p∧¬q)∨r"];
+  // a new formula: a listed one with its letters exchanged or negated, or two random brackets joined together
+  function formula(k) {
+    if (k.chance(.4)) {
+      const f = k.one(FORM), vars = [..."pqr"].filter(v => f.includes(v)), to = [...vars], flipped = vars.map(() => k.chance(.35));
+      for (let i = to.length - 1; i > 0; i--) { const j = k.int(0, i); [to[i], to[j]] = [to[j], to[i]]; }
+      return f.replace(/(¬?)([pqr])/g, (_, n, v) => { const i = vars.indexOf(v); return (!!n !== flipped[i] ? "¬" : "") + to[i]; });
+    }
+    const vars = k.chance(.4) ? ["p", "q", "r"] : ["p", "q"], lit = v => (k.chance(.3) ? "¬" : "") + v, op = () => k.one(["∧", "∨", "→"]);
+    const side = () => { const a = k.one(vars), b = k.one(vars.filter(v => v !== a)); return `(${lit(a)}${op()}${lit(b)})`; };
+    return `${side()}${k.one(["∧", "∨", "→", "↔"])}${side()}`;
+  }
 
   // ---------------------------------------------------------------- true or false bank: [statement, answer, reason]
   const TF4 = [
@@ -251,12 +262,12 @@
   const TOPICS = {
     c4: { ch: 4, t: "Concepts: true or false, explain", mk: concepts(TF4, EX4) },
     prop: { ch: 4, t: "Fuzzy propositions", mk: k => {
-      const a = [["x", "A"], ["y", "B"], ["z", "C"]].map(([v, A]) => ({ v, A, m: k.one(["", "", "not", "very", "somewhat"]) }));
-      const st = k.one(["not(a and b) or c", "(a or b) and c", "(a and b) or c", "not(a or b) and c", "(a and b) and c", "not(a and b) and c"]);
+      const a = [["x", "A"], ["y", "B"], ["z", "C"]].map(([v, A]) => ({ v, A, m: k.one(["", "", "not", "very", "somewhat", "extremely"]) }));
+      const st = k.one(["not(a and b) or c", "(a or b) and c", "(a and b) or c", "not(a or b) and c", "(a and b) and c", "not(a and b) and c", "(a or b) or c", "not(a or b) or c"]);
       const neg = st.startsWith("not"), in1 = st.includes("a and b") ? "and" : "or", out = st.endsWith("and c") ? "and" : "or";
       const wd = x => `${x.v} is ${x.m ? x.m + " " : ""}${x.A}`, hasOr = in1 === "or" || out === "or", hasAnd = in1 === "and" || out === "and", hasNot = neg || a.some(x => x.m === "not");
-      const [t2, s2] = k.one([["AP", "AS"], ["AP", "ES"], ["AP", "max"]]);
-      const at = x => { const m = `μ_{${x.A}}(${x.v})`; return x.m === "not" ? `1-${m}` : x.m === "very" ? `${m}^2` : x.m === "somewhat" ? `sqrt(${m})` : m; };
+      const [t2, s2] = k.one(in1 === out ? [["AP", "AS"]] : [["AP", "AS"], ["AP", "ES"], ["AP", "max"], ["EP", "ES"], ["EP", "AS"], ["EP", "max"]]);
+      const at = x => { const m = `μ_{${x.A}}(${x.v})`; return x.m === "not" ? `1-${m}` : x.m === "very" ? `${m}^2` : x.m === "extremely" ? `${m}^3` : x.m === "somewhat" ? `sqrt(${m})` : m; };
       const build = (t, s) => { const op = o => (o === "and" ? T[t] : S[s]).s, u = op(in1)(at(a[0]), at(a[1])), v = neg ? `1-${w(u)}` : u; return { u, v, e: op(out)(v, at(a[2])) }; };
       const nmz = (t, s) => [hasAnd && T[t].n + (t === "min" ? "" : ` $${T[t].f}$`), hasOr && S[s].n + (s === "max" ? "" : ` $${S[s].f}$`), hasNot && "basic fuzzy complement"].filter(Boolean).join(", ");
       const go = (t, s, l) => { const b = build(t, s); return [`<b>${l})</b> Inside the first bracket (“${in1}”): $${b.u}$`, ...(neg ? [`Apply “not”: $${b.v}$`] : []), `Join with the last part (“${out}”): $μ(x,y,z)=${b.e}$`]; };
@@ -319,7 +330,7 @@
         final: `<div>i) As in Step 2 above.</div><div>ii) $${I[imp].s(F(g), F(u[2]))}=${F(val)}$</div>`, data: { sh: D, and, op, imp, pt, val } }; } },
     c5: { ch: 5, t: "Concepts: true or false, explain", mk: concepts(TF5, EX5) },
     truth: { ch: 5, t: "Truth tables and tautologies", mk: k => {
-      const s = k.one(FORM), n = parseL(s), vars = [..."pqr"].filter(v => s.includes(v)), sb = subs(n), rows = Array.from({ length: 2 ** vars.length }, (_, i) => vars.map((_, j) => !(i >> (vars.length - 1 - j) & 1)));
+      const s = formula(k), n = parseL(s), vars = [..."pqr"].filter(v => s.includes(v)), sb = subs(n), rows = Array.from({ length: 2 ** vars.length }, (_, i) => vars.map((_, j) => !(i >> (vars.length - 1 - j) & 1)));
       const ev = (n, e) => !n.a ? e[n.o] : n.o === "¬" ? !ev(n.a, e) : n.o === "∧" ? ev(n.a, e) && ev(n.b, e) : n.o === "∨" ? ev(n.a, e) || ev(n.b, e) : n.o === "→" ? !ev(n.a, e) || ev(n.b, e) : ev(n.a, e) === ev(n.b, e);
       const tb = rows.map(r => { const e = Object.fromEntries(vars.map((v, i) => [v, r[i]])); return [...r, ...sb.map(m => ev(m, e))]; }), last = tb.map(r => r[r.length - 1]), kind = last.every(Boolean) ? "a tautology" : last.some(Boolean) ? "neither a tautology nor a contradiction" : "a contradiction";
       return { q: `Construct the truth table of $${show(n)}$. State whether it is a tautology, a contradiction or neither.`,
@@ -367,5 +378,5 @@
     for (let i = 0; i < 800; i++) { const imp = want || (list.length ? k.one(list) : null), e = t.mk(k, imp); if (e) return { topic, seed, title: t.t, chapter: t.ch, imp, ...e }; }
     throw Error(`no exercise: ${topic} ${seed}`);
   }
-  root.FuzzyGen = { make, render, TOPICS, impsOf, I };
+  root.FuzzyGen = { make, render, TOPICS, impsOf, I, supmin };
 })(typeof window === "undefined" ? globalThis : window);
